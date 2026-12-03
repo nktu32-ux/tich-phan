@@ -1,0 +1,2770 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Bản Chất Tích Phân — Mô Phỏng Trực Quan 60fps</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-page: #f3f6fa;
+      --surface-card: #ffffff;
+      --surface-well: #f1f5f9;
+      --surface-hover: #f8fafc;
+
+      --border-subtle: rgba(15, 23, 42, 0.08);
+      --border-strong: rgba(15, 23, 42, 0.14);
+
+      --text-primary: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --blue-600: #2563eb;
+      --blue-700: #1d4ed8;
+      --sky-500: #0ea5e9;
+      --sky-600: #0284c7;
+      --emerald-600: #059669;
+      --emerald-500: #10b981;
+      --rose-600: #e11d48;
+      --amber-500: #f59e0b;
+      --amber-600: #d97706;
+      --violet-600: #7c3aed;
+
+      --shadow-card:
+        0 1px 2px rgba(15, 23, 42, 0.04),
+        0 12px 32px -6px rgba(15, 23, 42, 0.08),
+        0 4px 10px -2px rgba(15, 23, 42, 0.04),
+        inset 0 1px 0 rgba(255, 255, 255, 1);
+
+      --shadow-well:
+        inset 0 1.5px 3px rgba(15, 23, 42, 0.07),
+        inset 0 0 0 1px rgba(15, 23, 42, 0.05);
+
+      --shadow-pill-active:
+        0 1px 2px rgba(15, 23, 42, 0.08),
+        0 4px 10px -2px rgba(15, 23, 42, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+
+      --shadow-float:
+        0 20px 44px -10px rgba(15, 23, 42, 0.18),
+        0 6px 16px -4px rgba(15, 23, 42, 0.08),
+        0 0 0 1px rgba(15, 23, 42, 0.07);
+
+      --radius-xl: 20px;
+      --radius-lg: 14px;
+      --radius-md: 11px;
+      --radius-sm: 8px;
+
+      --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg-page);
+      background-image:
+        radial-gradient(at 10% 8%, rgba(224, 242, 254, 0.9) 0px, transparent 48%),
+        radial-gradient(at 92% 12%, rgba(237, 233, 254, 0.85) 0px, transparent 46%),
+        radial-gradient(at 50% 96%, rgba(224, 242, 254, 0.55) 0px, transparent 50%);
+      background-attachment: fixed;
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* App Container */
+    .app-shell {
+      display: flex;
+      flex-direction: column;
+      min-height: 100vh;
+      max-width: 1580px;
+      margin: 0 auto;
+      padding: 14px 18px 20px;
+      gap: 14px;
+    }
+
+    /* Floating Header Card */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      padding: 10px 16px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+      border: 1px solid rgba(37, 99, 235, 0.22);
+      box-shadow:
+        0 4px 10px -2px rgba(37, 99, 235, 0.16),
+        inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 24px;
+      font-style: italic;
+      font-weight: 700;
+      color: var(--blue-600);
+      flex-shrink: 0;
+    }
+
+    .brand-text h1 {
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+
+    .brand-text p {
+      font-size: 12.5px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* Segmented Control (Recessed Well) */
+    .nav-tabs {
+      display: flex;
+      background: var(--surface-well);
+      padding: 4px;
+      border-radius: 13px;
+      box-shadow: var(--shadow-well);
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      background: transparent;
+      color: var(--text-secondary);
+      border: none;
+      padding: 8px 15px;
+      border-radius: 9px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .tab-btn:hover:not(.active) {
+      color: var(--text-primary);
+      background: rgba(255, 255, 255, 0.55);
+    }
+
+    .tab-btn.active {
+      background: #ffffff;
+      color: var(--blue-600);
+      box-shadow: var(--shadow-pill-active);
+    }
+
+    /* Primary Tactile CTA */
+    .story-cta {
+      background: linear-gradient(180deg, #3b82f6 0%, #2563eb 55%, #1d4ed8 100%);
+      color: #ffffff;
+      border: 1px solid rgba(29, 78, 216, 0.85);
+      padding: 9px 17px;
+      border-radius: 12px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow:
+        0 6px 16px -4px rgba(37, 99, 235, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      transition: transform 0.14s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    }
+
+    .story-cta:hover {
+      filter: brightness(1.04);
+      box-shadow:
+        0 8px 20px -4px rgba(37, 99, 235, 0.55),
+        inset 0 1px 0 rgba(255, 255, 255, 0.45);
+    }
+
+    .story-cta:active {
+      transform: translateY(1px);
+      box-shadow:
+        0 3px 10px -2px rgba(37, 99, 235, 0.4),
+        inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    .story-cta.playing {
+      background: linear-gradient(180deg, #f43f5e 0%, #e11d48 100%);
+      border-color: #be123c;
+      box-shadow:
+        0 6px 16px -4px rgba(225, 29, 72, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    }
+
+    /* Main Workspace Layout */
+    .workspace {
+      display: grid;
+      grid-template-columns: 1fr 370px;
+      gap: 14px;
+      flex: 1;
+      min-height: 0;
+    }
+
+    /* Left Column: KPI Strip + Canvas Stage */
+    .stage-column {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    /* KPI Stat Cards Row */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    .kpi-card {
+      position: relative;
+      background: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      padding: 12px 14px 13px;
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .kpi-card::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+      background: var(--accent, var(--blue-600));
+      opacity: 0.85;
+    }
+
+    .kpi-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .kpi-label {
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      letter-spacing: -0.01em;
+    }
+
+    .kpi-badge {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--badge-bg, #eff6ff);
+      color: var(--badge-fg, var(--blue-600));
+    }
+
+    .kpi-value {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.03em;
+      line-height: 1.25;
+    }
+
+    .kpi-subbar {
+      height: 5px;
+      width: 100%;
+      background: var(--surface-well);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 3px;
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .kpi-subbar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #f59e0b, #10b981);
+      transition: width 0.15s ease, background 0.25s ease;
+    }
+
+    /* Main Canvas Stage Card */
+    .stage-container {
+      position: relative;
+      background: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      flex: 1;
+      min-height: 490px;
+      box-shadow: var(--shadow-card);
+    }
+
+    canvas#mainCanvas {
+      width: 100%;
+      height: 100%;
+      flex: 1;
+      display: block;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* Floating Formula Glass Pill */
+    .formula-overlay {
+      position: absolute;
+      top: 14px;
+      left: 14px;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(15, 23, 42, 0.09);
+      border-radius: 13px;
+      padding: 8px 14px;
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow:
+        0 8px 20px -6px rgba(15, 23, 42, 0.12),
+        inset 0 1px 0 rgba(255, 255, 255, 1);
+    }
+
+    .formula-math {
+      font-family: var(--font-mono);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .sym-sum {
+      color: var(--amber-600);
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .sym-int {
+      color: var(--blue-600);
+      font-size: 21px;
+      font-family: Georgia, serif;
+      font-style: italic;
+      font-weight: 700;
+    }
+
+    .formula-arrow {
+      color: #94a3b8;
+      font-size: 14px;
+      transition: color 0.3s ease;
+    }
+
+    .formula-arrow.active {
+      color: var(--emerald-600);
+    }
+
+    /* Floating Hint Pill */
+    .canvas-hint {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      pointer-events: none;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      box-shadow: 0 4px 12px -2px rgba(15, 23, 42, 0.08);
+    }
+
+    .hint-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--blue-600);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+    }
+
+    /* Floating Glassmorphic Story Guided Card */
+    .story-banner {
+      position: absolute;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%) translateY(18px);
+      width: calc(100% - 32px);
+      max-width: 760px;
+      background: rgba(255, 255, 255, 0.9);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.95);
+      border-radius: 18px;
+      padding: 15px 18px;
+      box-shadow: var(--shadow-float);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+      z-index: 25;
+    }
+
+    .story-banner.visible {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .story-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .story-step-badge {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--blue-600);
+      background: #eff6ff;
+      border: 1px solid rgba(37, 99, 235, 0.2);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .story-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .story-ctrl-btn {
+      background: #ffffff;
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: 9px;
+      padding: 5px 10px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.05);
+      transition: all 0.15s ease;
+    }
+
+    .story-ctrl-btn:hover {
+      background: var(--surface-hover);
+      border-color: rgba(37, 99, 235, 0.35);
+      color: var(--blue-600);
+    }
+
+    .story-title {
+      font-size: 15.5px;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+      letter-spacing: -0.015em;
+    }
+
+    .story-desc {
+      font-size: 13.5px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    .story-progress-bar {
+      display: flex;
+      gap: 6px;
+      margin-top: 12px;
+    }
+
+    .story-dot {
+      flex: 1;
+      height: 5px;
+      background: var(--surface-well);
+      border-radius: 999px;
+      overflow: hidden;
+      cursor: pointer;
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.08);
+    }
+
+    .story-dot-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--sky-500), var(--blue-600));
+      border-radius: 999px;
+      transition: width 0.1s linear;
+    }
+
+    /* Right Control Panel */
+    .side-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      overflow-y: auto;
+      padding-bottom: 4px;
+    }
+
+    .control-card {
+      background: var(--surface-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-xl);
+      padding: 15px 16px;
+      box-shadow: var(--shadow-card);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .section-title {
+      font-size: 11.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Preset Grid Cards */
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .preset-grid.single-col {
+      grid-template-columns: 1fr;
+    }
+
+    .preset-btn {
+      background: var(--surface-well);
+      border: 1px solid transparent;
+      border-radius: 12px;
+      padding: 10px 11px;
+      text-align: left;
+      cursor: pointer;
+      transition: all 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .preset-btn:hover:not(.active) {
+      background: #e9eff6;
+      border-color: rgba(15, 23, 42, 0.08);
+    }
+
+    .preset-btn.active {
+      background: #ffffff;
+      border-color: rgba(37, 99, 235, 0.45);
+      box-shadow:
+        0 4px 12px -2px rgba(37, 99, 235, 0.16),
+        0 0 0 3px rgba(37, 99, 235, 0.08);
+    }
+
+    .preset-name {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-primary);
+      line-height: 1.25;
+    }
+
+    .preset-eq {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--blue-600);
+    }
+
+    /* Segmented Pill Row (Recessed Well) */
+    .segmented-well {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      background: var(--surface-well);
+      padding: 4px;
+      border-radius: 12px;
+      box-shadow: var(--shadow-well);
+    }
+
+    .segmented-well.cols-3 {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .pill-btn {
+      background: transparent;
+      color: var(--text-secondary);
+      border: none;
+      border-radius: 8px;
+      padding: 7px 4px;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .pill-btn:hover:not(.active) {
+      color: var(--text-primary);
+    }
+
+    .pill-btn.active {
+      background: #ffffff;
+      color: var(--blue-600);
+      box-shadow: var(--shadow-pill-active);
+    }
+
+    /* Custom Tactile Range Slider */
+    .slider-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .slider-val {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-weight: 700;
+      color: var(--blue-600);
+      background: #eff6ff;
+      border: 1px solid rgba(37, 99, 235, 0.18);
+      padding: 2px 9px;
+      border-radius: 8px;
+      font-size: 12.5px;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      border-radius: 999px;
+      outline: none;
+      background: linear-gradient(
+        90deg,
+        var(--blue-600) 0%,
+        var(--sky-500) var(--pct, 50%),
+        #e2e8f0 var(--pct, 50%),
+        #e2e8f0 100%
+      );
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.12);
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2.5px solid var(--blue-600);
+      box-shadow:
+        0 3px 8px rgba(15, 23, 42, 0.18),
+        0 0 0 3px rgba(37, 99, 235, 0.1);
+      cursor: pointer;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+      box-shadow:
+        0 4px 12px rgba(37, 99, 235, 0.28),
+        0 0 0 5px rgba(37, 99, 235, 0.14);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #ffffff;
+      border: 2.5px solid var(--blue-600);
+      box-shadow: 0 3px 8px rgba(15, 23, 42, 0.18);
+      cursor: pointer;
+    }
+
+    /* Action Buttons */
+    .btn-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .action-btn {
+      flex: 1;
+      background: #ffffff;
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: 11px;
+      padding: 9px 12px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow:
+        0 1px 2px rgba(15, 23, 42, 0.05),
+        inset 0 1px 0 rgba(255, 255, 255, 1);
+      transition: all 0.14s ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .action-btn:hover {
+      background: var(--surface-hover);
+      border-color: rgba(37, 99, 235, 0.35);
+      color: var(--blue-600);
+    }
+
+    .action-btn:active {
+      transform: translateY(1px);
+    }
+
+    .action-btn.primary {
+      background: linear-gradient(180deg, #3b82f6 0%, #2563eb 100%);
+      color: #ffffff;
+      border-color: #1d4ed8;
+      box-shadow:
+        0 5px 14px -3px rgba(37, 99, 235, 0.42),
+        inset 0 1px 0 rgba(255, 255, 255, 0.3);
+    }
+
+    .action-btn.primary:hover {
+      filter: brightness(1.04);
+      color: #ffffff;
+    }
+
+    /* iOS-Style Toggle Switches */
+    .toggle-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .toggle-text {
+      display: flex;
+      flex-direction: column;
+      gap: 1px;
+    }
+
+    .toggle-label {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .toggle-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .ios-switch {
+      position: relative;
+      width: 44px;
+      height: 25px;
+      flex-shrink: 0;
+    }
+
+    .ios-switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .ios-slider {
+      position: absolute;
+      inset: 0;
+      background: #cbd5e1;
+      border-radius: 999px;
+      box-shadow: inset 0 1.5px 3px rgba(15, 23, 42, 0.14);
+      transition: background 0.22s ease;
+    }
+
+    .ios-slider::before {
+      content: "";
+      position: absolute;
+      width: 21px;
+      height: 21px;
+      left: 2px;
+      top: 2px;
+      background: #ffffff;
+      border-radius: 50%;
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.22);
+      transition: transform 0.22s cubic-bezier(0.2, 0.85, 0.3, 1.15);
+    }
+
+    .ios-switch input:checked + .ios-slider {
+      background: var(--blue-600);
+    }
+
+    .ios-switch input:checked + .ios-slider.amber {
+      background: var(--amber-500);
+    }
+
+    .ios-switch input:checked + .ios-slider::before {
+      transform: translateX(19px);
+    }
+
+    /* Legend Pills */
+    .legend-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 2px;
+    }
+
+    .legend-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--surface-well);
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+
+    .swatch {
+      width: 9px;
+      height: 9px;
+      border-radius: 3px;
+    }
+
+    /* Info Note Card */
+    .info-note {
+      background: linear-gradient(135deg, #f8fafc 0%, #eff6ff 100%);
+      border: 1px solid rgba(37, 99, 235, 0.14);
+      border-radius: 13px;
+      padding: 11px 13px;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: var(--text-secondary);
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1140px) {
+      .workspace {
+        grid-template-columns: 1fr;
+      }
+      .stage-container {
+        min-height: 460px;
+        height: 58vh;
+      }
+    }
+
+    @media (max-width: 760px) {
+      .app-shell {
+        padding: 10px 10px 16px;
+      }
+      .kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .canvas-hint {
+        display: none;
+      }
+      .formula-overlay {
+        top: 10px;
+        left: 10px;
+        padding: 6px 10px;
+      }
+      .formula-math {
+        font-size: 12px;
+      }
+      .stage-container {
+        min-height: 410px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Floating Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">∫</div>
+        <div class="brand-text">
+          <h1>Bản Chất Tích Phân</h1>
+          <p>Trực quan hóa giải tích bằng chuyển động 60fps</p>
+        </div>
+      </div>
+
+      <nav class="nav-tabs" role="tablist">
+        <button class="tab-btn active" id="tabBtn1" role="tab" aria-selected="true">
+          <span>1. Cắt lát diện tích (Tổng Riemann)</span>
+        </button>
+        <button class="tab-btn" id="tabBtn2" role="tab" aria-selected="false">
+          <span>2. Tích lũy chuyển động (v(t) → S(t))</span>
+        </button>
+      </nav>
+
+      <button class="story-cta" id="storyToggleBtn">
+        <span>▶</span>
+        <span id="storyBtnLabel">Giải thích tự động (4 bước)</span>
+      </button>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Left Column: KPI Strip + Canvas Stage -->
+      <div class="stage-column">
+        <!-- TAB 1 KPI CARDS -->
+        <section class="kpi-grid" id="kpiTab1">
+          <div class="kpi-card" style="--accent: #2563eb; --badge-bg: #eff6ff; --badge-fg: #2563eb;">
+            <div class="kpi-head">
+              <span class="kpi-label">Tích phân đúng</span>
+              <span class="kpi-badge">∫ f(x)dx</span>
+            </div>
+            <div class="kpi-value" id="kpiExact">0.0000</div>
+          </div>
+
+          <div class="kpi-card" style="--accent: #0ea5e9; --badge-bg: #e0f2fe; --badge-fg: #0284c7;">
+            <div class="kpi-head">
+              <span class="kpi-label">Tổng xấp xỉ Riemann</span>
+              <span class="kpi-badge">∑ f(xᵢ)Δx</span>
+            </div>
+            <div class="kpi-value" id="kpiApprox">0.0000</div>
+          </div>
+
+          <div class="kpi-card" style="--accent: #f59e0b; --badge-bg: #fef3c7; --badge-fg: #d97706;">
+            <div class="kpi-head">
+              <span class="kpi-label">Sai số tuyệt đối</span>
+              <span class="kpi-badge" id="kpiErrPct">0.0%</span>
+            </div>
+            <div class="kpi-value" id="kpiError">0.0000</div>
+            <div class="kpi-subbar"><div class="kpi-subbar-fill" id="kpiConvFill"></div></div>
+          </div>
+
+          <div class="kpi-card" style="--accent: #7c3aed; --badge-bg: #f3e8ff; --badge-fg: #7c3aed;">
+            <div class="kpi-head">
+              <span class="kpi-label">Độ rộng mỗi lát</span>
+              <span class="kpi-badge" id="kpiNBadge">n = 8</span>
+            </div>
+            <div class="kpi-value" id="kpiDx">0.5000</div>
+          </div>
+        </section>
+
+        <!-- TAB 2 KPI CARDS -->
+        <section class="kpi-grid hidden" id="kpiTab2">
+          <div class="kpi-card" style="--accent: #64748b; --badge-bg: #f1f5f9; --badge-fg: #475569;">
+            <div class="kpi-head">
+              <span class="kpi-label">Thời gian</span>
+              <span class="kpi-badge">t</span>
+            </div>
+            <div class="kpi-value" id="kpiTime">0.00 s</div>
+          </div>
+
+          <div class="kpi-card" style="--accent: #0ea5e9; --badge-bg: #e0f2fe; --badge-fg: #0284c7;">
+            <div class="kpi-head">
+              <span class="kpi-label">Vận tốc tức thời</span>
+              <span class="kpi-badge">v(t)</span>
+            </div>
+            <div class="kpi-value" id="kpiVel">0.00 m/s</div>
+          </div>
+
+          <div class="kpi-card" style="--accent: #7c3aed; --badge-bg: #f3e8ff; --badge-fg: #7c3aed;">
+            <div class="kpi-head">
+              <span class="kpi-label">Độ dời (có dấu)</span>
+              <span class="kpi-badge">∫ v(τ)dτ</span>
+            </div>
+            <div class="kpi-value" id="kpiDisp">0.00 m</div>
+          </div>
+
+          <div class="kpi-card" style="--accent: #10b981; --badge-bg: #d1fae5; --badge-fg: #059669;">
+            <div class="kpi-head">
+              <span class="kpi-label">Tổng quãng đường</span>
+              <span class="kpi-badge">∫ |v(τ)|dτ</span>
+            </div>
+            <div class="kpi-value" id="kpiTotalDist">0.00 m</div>
+          </div>
+        </section>
+
+        <!-- Interactive Canvas Stage -->
+        <section class="stage-container" id="stageContainer">
+          <canvas id="mainCanvas"></canvas>
+
+          <!-- Floating Formula Overlay (Tab 1) -->
+          <div class="formula-overlay" id="formulaOverlay">
+            <div class="formula-math">
+              <span><span class="sym-sum">Σ</span> f(x<sub>i</sub>)·Δx</span>
+              <span class="formula-arrow" id="formulaArrow">⟶</span>
+              <span><span class="sym-int">∫</span><sub id="eqBoundA">a</sub><sup id="eqBoundB">b</sup> f(x) dx</span>
+            </div>
+          </div>
+
+          <!-- Interaction Hint -->
+          <div class="canvas-hint" id="canvasHint">
+            <span class="hint-dot"></span>
+            <span id="hintText">Kéo 2 chốt a, b trên trục hoành hoặc rê chuột vào từng lát cắt</span>
+          </div>
+
+          <!-- Floating Glassmorphic 4-Step Guided Story Card -->
+          <div class="story-banner" id="storyBanner">
+            <div class="story-header">
+              <span class="story-step-badge" id="storyStepBadge">Bước 1 / 4</span>
+              <div class="story-controls">
+                <button class="story-ctrl-btn" id="storyPrevBtn">◀ Trước</button>
+                <button class="story-ctrl-btn" id="storyPauseBtn">⏸ Tạm dừng</button>
+                <button class="story-ctrl-btn" id="storyNextBtn">Tiếp ▶</button>
+                <button class="story-ctrl-btn" id="storyExitBtn">✕ Thoát</button>
+              </div>
+            </div>
+            <div class="story-title" id="storyTitle">Bài toán diện tích cong</div>
+            <div class="story-desc" id="storyDesc">...</div>
+            <div class="story-progress-bar" id="storyDots">
+              <div class="story-dot" data-step="0"><div class="story-dot-fill"></div></div>
+              <div class="story-dot" data-step="1"><div class="story-dot-fill"></div></div>
+              <div class="story-dot" data-step="2"><div class="story-dot-fill"></div></div>
+              <div class="story-dot" data-step="3"><div class="story-dot-fill"></div></div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right Controls Panel -->
+      <aside class="side-panel">
+        <!-- TAB 1 CONTROLS -->
+        <div id="controlsTab1" style="display:flex; flex-direction:column; gap:14px;">
+          <!-- Function Presets -->
+          <div class="control-card">
+            <div class="section-title">
+              <span>Chọn hàm số f(x)</span>
+            </div>
+            <div class="preset-grid" id="fnPresetGrid">
+              <button class="preset-btn active" data-fn="0">
+                <span class="preset-name">Parabol</span>
+                <span class="preset-eq">0.25x² + 0.6</span>
+              </button>
+              <button class="preset-btn" data-fn="1">
+                <span class="preset-name">Sóng tuần hoàn</span>
+                <span class="preset-eq">sin(x) + 1.2</span>
+              </button>
+              <button class="preset-btn" data-fn="2">
+                <span class="preset-name">Dương &amp; Âm</span>
+                <span class="preset-eq">1.6·sin(0.9x)</span>
+              </button>
+              <button class="preset-btn" data-fn="3">
+                <span class="preset-name">Hàm bậc ba</span>
+                <span class="preset-eq">0.08x³ - 0.5x + 1.4</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Slices & Sweep -->
+          <div class="control-card">
+            <div class="section-title">
+              <span>Chia nhỏ hình chữ nhật</span>
+            </div>
+            <div class="slider-group">
+              <div class="slider-header">
+                <span>Số hình chữ nhật (n)</span>
+                <span class="slider-val" id="nSliderVal">8</span>
+              </div>
+              <input type="range" id="nSlider" min="2" max="200" step="1" value="8" />
+            </div>
+
+            <div class="btn-row">
+              <button class="action-btn primary" id="autoSweepBtn">▶ Chạy n → ∞</button>
+              <button class="action-btn" id="resetNBtn">↺ Đặt lại</button>
+            </div>
+          </div>
+
+          <!-- Method Selector -->
+          <div class="control-card">
+            <div class="section-title"><span>Phương pháp xấp xỉ</span></div>
+            <div class="segmented-well" id="methodGroup">
+              <button class="pill-btn active" data-method="left">Trái</button>
+              <button class="pill-btn" data-method="midpoint">Giữa</button>
+              <button class="pill-btn" data-method="right">Phải</button>
+              <button class="pill-btn" data-method="trapezoid">Thang</button>
+            </div>
+          </div>
+
+          <!-- Display Toggles & Legend -->
+          <div class="control-card">
+            <div class="section-title"><span>Hiển thị trực quan</span></div>
+            <div class="toggle-list">
+              <label class="toggle-row">
+                <span class="toggle-text">
+                  <span class="toggle-label">Hiện vùng sai số cam</span>
+                  <span class="toggle-sub">Phần thừa/thiếu giữa lát cắt và đường cong</span>
+                </span>
+                <span class="ios-switch">
+                  <input type="checkbox" id="showErrorToggle" checked />
+                  <span class="ios-slider amber"></span>
+                </span>
+              </label>
+
+              <label class="toggle-row">
+                <span class="toggle-text">
+                  <span class="toggle-label">Hiện diện tích chính xác</span>
+                  <span class="toggle-sub">Tô mượt toàn bộ miền dưới đường cong</span>
+                </span>
+                <span class="ios-switch">
+                  <input type="checkbox" id="exactAreaToggle" />
+                  <span class="ios-slider"></span>
+                </span>
+              </label>
+            </div>
+
+            <div class="legend-row">
+              <span class="legend-chip"><span class="swatch" style="background:#0ea5e9"></span>Diện tích (+)</span>
+              <span class="legend-chip"><span class="swatch" style="background:#f43f5e"></span>Diện tích (−)</span>
+              <span class="legend-chip"><span class="swatch" style="background:#f59e0b"></span>Sai số</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2 CONTROLS -->
+        <div id="controlsTab2" class="hidden" style="display:flex; flex-direction:column; gap:14px;">
+          <div class="control-card">
+            <div class="section-title"><span>Kịch bản chuyển động v(t)</span></div>
+            <div class="preset-grid single-col" id="motionPresetGrid">
+              <button class="preset-btn active" data-motion="0">
+                <span class="preset-name">Đi tới rồi quay đầu đi lùi</span>
+                <span class="preset-eq">v(t) = 2.6 · sin(πt / 3)</span>
+              </button>
+              <button class="preset-btn" data-motion="1">
+                <span class="preset-name">Tăng tốc rồi phanh dừng</span>
+                <span class="preset-eq">v(t) = 3.2 · sin(πt / 6)</span>
+              </button>
+              <button class="preset-btn" data-motion="2">
+                <span class="preset-name">Chuyển động dao động</span>
+                <span class="preset-eq">v(t) = 2.4 · cos(2πt / 3)</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="control-card">
+            <div class="section-title"><span>Điều khiển thời gian</span></div>
+            <div class="slider-group">
+              <div class="slider-header">
+                <span>Tua thời gian (t)</span>
+                <span class="slider-val" id="tSliderVal">0.00 s</span>
+              </div>
+              <input type="range" id="tSlider" min="0" max="6" step="0.01" value="0" />
+            </div>
+
+            <div class="btn-row">
+              <button class="action-btn primary" id="motionPlayBtn">⏸ Tạm dừng</button>
+              <button class="action-btn" id="motionResetBtn">↺ Đặt lại</button>
+            </div>
+
+            <div class="section-title" style="margin-top:4px;"><span>Tốc độ phát</span></div>
+            <div class="segmented-well cols-3" id="speedGroup">
+              <button class="pill-btn" data-speed="0.5">0.5x</button>
+              <button class="pill-btn active" data-speed="1">1x</button>
+              <button class="pill-btn" data-speed="2">2x</button>
+            </div>
+          </div>
+
+          <div class="control-card">
+            <div class="section-title"><span>Gợi ý quan sát</span></div>
+            <div class="info-note">
+              Độ dốc của tiếp tuyến trên đồ thị <strong>S(t)</strong> chính bằng vận tốc <strong>v(t)</strong>. Khi <strong>v(t) &gt; 0</strong> (xanh trời), xe tiến tới và diện tích dương làm tăng độ dời. Khi <strong>v(t) &lt; 0</strong> (đỏ hồng), xe lùi lại và diện tích âm trừ bớt độ dời!
+            </div>
+          </div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      // =========================================================================
+      // 1. MATH DEFINITIONS & HIGH-PRECISION INTEGRATION
+      // =========================================================================
+      const TAB1_FUNCTIONS = [
+        {
+          name: "Parabol",
+          fn: (x) => 0.25 * x * x + 0.6,
+          defaultA: -1.5,
+          defaultB: 2.5,
+          yMin: -0.9,
+          yMax: 4.1
+        },
+        {
+          name: "Sóng tuần hoàn",
+          fn: (x) => Math.sin(x) + 1.2,
+          defaultA: -1.8,
+          defaultB: 3.1,
+          yMin: -0.8,
+          yMax: 3.0
+        },
+        {
+          name: "Dương & Âm",
+          fn: (x) => 1.6 * Math.sin(0.9 * x),
+          defaultA: 0.0,
+          defaultB: 4.9,
+          yMin: -2.3,
+          yMax: 2.3
+        },
+        {
+          name: "Hàm bậc ba",
+          fn: (x) => 0.08 * x * x * x - 0.5 * x + 1.4,
+          defaultA: -2.2,
+          defaultB: 2.8,
+          yMin: -1.2,
+          yMax: 3.5
+        }
+      ];
+
+      const TAB2_MOTIONS = [
+        {
+          name: "Đi tới rồi quay đầu đi lùi",
+          v: (t) => 2.6 * Math.sin((Math.PI * t) / 3),
+          vMin: -3.2,
+          vMax: 3.2,
+          sMin: -1.0,
+          sMax: 6.2
+        },
+        {
+          name: "Tăng tốc rồi phanh dừng",
+          v: (t) => 3.2 * Math.sin((Math.PI * t) / 6),
+          vMin: -0.8,
+          vMax: 3.9,
+          sMin: -0.8,
+          sMax: 13.8
+        },
+        {
+          name: "Chuyển động dao động",
+          v: (t) => 2.4 * Math.cos((2 * Math.PI * t) / 3),
+          vMin: -3.1,
+          vMax: 3.1,
+          sMin: -2.0,
+          sMax: 2.4
+        }
+      ];
+
+      function simpsonIntegral(fn, a, b, steps = 200) {
+        if (Math.abs(b - a) < 1e-9) return 0;
+        const n = steps % 2 === 0 ? steps : steps + 1;
+        const h = (b - a) / n;
+        let sum = fn(a) + fn(b);
+        for (let i = 1; i < n; i++) {
+          sum += (i % 2 === 0 ? 2 : 4) * fn(a + i * h);
+        }
+        return (sum * h) / 3;
+      }
+
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+      const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+      // =========================================================================
+      // 2. APPLICATION STATE
+      // =========================================================================
+      const state = {
+        activeTab: 1,
+
+        // Tab 1 state
+        fnIdx: 0,
+        prevFnIdx: 0,
+        fnMorph: 1,
+
+        a: -1.5,
+        b: 2.5,
+        targetA: -1.5,
+        targetB: 2.5,
+
+        n: 8,
+        targetN: 8,
+        exactMode: false,
+        method: "left", // left | midpoint | right | trapezoid
+        showError: true,
+
+        xMin: -3.6,
+        xMax: 5.8,
+        yMin: -0.9,
+        yMax: 4.1,
+        targetYMin: -0.9,
+        targetYMax: 4.1,
+
+        autoSweep: {
+          active: false,
+          progress: 0,
+          duration: 5.2
+        },
+
+        pointer: {
+          x: -999,
+          y: -999,
+          inside: false,
+          dragging: null,
+          hoveredSlice: -1
+        },
+
+        // Tab 2 state
+        motionIdx: 0,
+        t: 0,
+        tMax: 6,
+        motionPlaying: true,
+        motionSpeed: 1,
+
+        // Guided 4-step story
+        story: {
+          active: false,
+          paused: false,
+          step: 0,
+          elapsed: 0,
+          durations: [6.0, 7.2, 7.8, 9.0],
+          highlightSlice: -1
+        }
+      };
+
+      function evalCurrentFn(x) {
+        const cur = TAB1_FUNCTIONS[state.fnIdx].fn(x);
+        if (state.fnMorph >= 0.999) return cur;
+        const prev = TAB1_FUNCTIONS[state.prevFnIdx].fn(x);
+        return lerp(prev, cur, easeInOutCubic(state.fnMorph));
+      }
+
+      // =========================================================================
+      // 3. DOM & CANVAS SETUP (HiDPI + Hatch Pattern)
+      // =========================================================================
+      const canvas = document.getElementById("mainCanvas");
+      const ctx = canvas.getContext("2d");
+      const stageContainer = document.getElementById("stageContainer");
+
+      const tabBtn1 = document.getElementById("tabBtn1");
+      const tabBtn2 = document.getElementById("tabBtn2");
+      const controlsTab1 = document.getElementById("controlsTab1");
+      const controlsTab2 = document.getElementById("controlsTab2");
+      const kpiTab1 = document.getElementById("kpiTab1");
+      const kpiTab2 = document.getElementById("kpiTab2");
+
+      const formulaOverlay = document.getElementById("formulaOverlay");
+      const formulaArrow = document.getElementById("formulaArrow");
+      const eqBoundA = document.getElementById("eqBoundA");
+      const eqBoundB = document.getElementById("eqBoundB");
+      const hintText = document.getElementById("hintText");
+
+      const nSlider = document.getElementById("nSlider");
+      const nSliderVal = document.getElementById("nSliderVal");
+      const autoSweepBtn = document.getElementById("autoSweepBtn");
+      const resetNBtn = document.getElementById("resetNBtn");
+      const showErrorToggle = document.getElementById("showErrorToggle");
+      const exactAreaToggle = document.getElementById("exactAreaToggle");
+
+      const kpiExact = document.getElementById("kpiExact");
+      const kpiApprox = document.getElementById("kpiApprox");
+      const kpiError = document.getElementById("kpiError");
+      const kpiErrPct = document.getElementById("kpiErrPct");
+      const kpiConvFill = document.getElementById("kpiConvFill");
+      const kpiDx = document.getElementById("kpiDx");
+      const kpiNBadge = document.getElementById("kpiNBadge");
+
+      const tSlider = document.getElementById("tSlider");
+      const tSliderVal = document.getElementById("tSliderVal");
+      const motionPlayBtn = document.getElementById("motionPlayBtn");
+      const motionResetBtn = document.getElementById("motionResetBtn");
+
+      const kpiTime = document.getElementById("kpiTime");
+      const kpiVel = document.getElementById("kpiVel");
+      const kpiDisp = document.getElementById("kpiDisp");
+      const kpiTotalDist = document.getElementById("kpiTotalDist");
+
+      const storyToggleBtn = document.getElementById("storyToggleBtn");
+      const storyBtnLabel = document.getElementById("storyBtnLabel");
+      const storyBanner = document.getElementById("storyBanner");
+      const storyStepBadge = document.getElementById("storyStepBadge");
+      const storyTitle = document.getElementById("storyTitle");
+      const storyDesc = document.getElementById("storyDesc");
+      const storyPrevBtn = document.getElementById("storyPrevBtn");
+      const storyPauseBtn = document.getElementById("storyPauseBtn");
+      const storyNextBtn = document.getElementById("storyNextBtn");
+      const storyExitBtn = document.getElementById("storyExitBtn");
+      const storyDots = Array.from(document.querySelectorAll(".story-dot"));
+
+      // Diagonal amber hatch pattern for error regions
+      let errorHatchPattern = null;
+      function buildHatchPattern() {
+        const pCanvas = document.createElement("canvas");
+        pCanvas.width = 10;
+        pCanvas.height = 10;
+        const pCtx = pCanvas.getContext("2d");
+        pCtx.fillStyle = "rgba(245, 158, 11, 0.24)";
+        pCtx.fillRect(0, 0, 10, 10);
+        pCtx.strokeStyle = "rgba(217, 119, 6, 0.45)";
+        pCtx.lineWidth = 1.4;
+        pCtx.beginPath();
+        pCtx.moveTo(-2, 10);
+        pCtx.lineTo(10, -2);
+        pCtx.moveTo(4, 12);
+        pCtx.lineTo(12, 4);
+        pCtx.stroke();
+        errorHatchPattern = ctx.createPattern(pCanvas, "repeat");
+      }
+
+      let width = 820;
+      let height = 500;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      function resizeCanvas() {
+        const rect = stageContainer.getBoundingClientRect();
+        width = Math.max(300, rect.width);
+        height = Math.max(320, rect.height);
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      buildHatchPattern();
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+
+      function updateSliderTrack(input) {
+        const min = parseFloat(input.min);
+        const max = parseFloat(input.max);
+        const val = parseFloat(input.value);
+        const pct = ((val - min) / (max - min)) * 100;
+        input.style.setProperty("--pct", `${pct}%`);
+      }
+
+      // =========================================================================
+      // 4. UI EVENT BINDINGS
+      // =========================================================================
+      function switchTab(tabNum, fromStory = false) {
+        if (state.story.active && !fromStory) stopStory();
+        state.activeTab = tabNum;
+
+        tabBtn1.classList.toggle("active", tabNum === 1);
+        tabBtn2.classList.toggle("active", tabNum === 2);
+        tabBtn1.setAttribute("aria-selected", tabNum === 1);
+        tabBtn2.setAttribute("aria-selected", tabNum === 2);
+
+        controlsTab1.classList.toggle("hidden", tabNum !== 1);
+        controlsTab2.classList.toggle("hidden", tabNum !== 2);
+        kpiTab1.classList.toggle("hidden", tabNum !== 1);
+        kpiTab2.classList.toggle("hidden", tabNum !== 2);
+        formulaOverlay.classList.toggle("hidden", tabNum !== 1);
+
+        hintText.textContent =
+          tabNum === 1
+            ? "Kéo 2 chốt a, b trên trục hoành hoặc rê chuột vào từng lát cắt"
+            : "Quan sát mũi tên vận tốc v(t) và độ dốc tiếp tuyến trên đồ thị S(t)";
+      }
+
+      tabBtn1.addEventListener("click", () => switchTab(1));
+      tabBtn2.addEventListener("click", () => switchTab(2));
+
+      // Function presets
+      document.querySelectorAll("#fnPresetGrid .preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectFunction(parseInt(btn.dataset.fn, 10));
+        });
+      });
+
+      function selectFunction(idx, updateBounds = true) {
+        if (idx === state.fnIdx && state.fnMorph >= 0.99) return;
+        state.prevFnIdx = state.fnIdx;
+        state.fnIdx = idx;
+        state.fnMorph = 0;
+
+        const f = TAB1_FUNCTIONS[idx];
+        state.targetYMin = f.yMin;
+        state.targetYMax = f.yMax;
+        if (updateBounds) {
+          state.targetA = f.defaultA;
+          state.targetB = f.defaultB;
+        }
+
+        document.querySelectorAll("#fnPresetGrid .preset-btn").forEach((b) => {
+          b.classList.toggle("active", parseInt(b.dataset.fn, 10) === idx);
+        });
+      }
+
+      // Slice slider
+      nSlider.addEventListener("input", () => {
+        state.autoSweep.active = false;
+        state.exactMode = false;
+        exactAreaToggle.checked = false;
+        state.targetN = parseInt(nSlider.value, 10);
+        state.n = state.targetN;
+        syncNSliderUI();
+      });
+
+      function syncNSliderUI() {
+        const displayN = state.exactMode ? "∞" : Math.round(state.n);
+        nSliderVal.textContent = displayN;
+        kpiNBadge.textContent = `n = ${displayN}`;
+        if (!state.exactMode) {
+          nSlider.value = clamp(Math.round(state.n), 2, 200);
+        }
+        updateSliderTrack(nSlider);
+      }
+
+      autoSweepBtn.addEventListener("click", () => {
+        if (state.story.active) stopStory();
+        state.exactMode = false;
+        exactAreaToggle.checked = false;
+        state.autoSweep.active = true;
+        state.autoSweep.progress = 0;
+        state.n = 3;
+        state.targetN = 3;
+        syncNSliderUI();
+      });
+
+      resetNBtn.addEventListener("click", () => {
+        state.autoSweep.active = false;
+        state.exactMode = false;
+        exactAreaToggle.checked = false;
+        state.n = 8;
+        state.targetN = 8;
+        const f = TAB1_FUNCTIONS[state.fnIdx];
+        state.targetA = f.defaultA;
+        state.targetB = f.defaultB;
+        syncNSliderUI();
+      });
+
+      showErrorToggle.addEventListener("change", () => {
+        state.showError = showErrorToggle.checked;
+      });
+
+      exactAreaToggle.addEventListener("change", () => {
+        state.autoSweep.active = false;
+        state.exactMode = exactAreaToggle.checked;
+        syncNSliderUI();
+      });
+
+      // Method selector
+      document.querySelectorAll("#methodGroup .pill-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.method = btn.dataset.method;
+          document.querySelectorAll("#methodGroup .pill-btn").forEach((b) => {
+            b.classList.toggle("active", b === btn);
+          });
+        });
+      });
+
+      // Tab 2 Controls
+      document.querySelectorAll("#motionPresetGrid .preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectMotionScenario(parseInt(btn.dataset.motion, 10));
+        });
+      });
+
+      function selectMotionScenario(idx) {
+        state.motionIdx = idx;
+        state.t = 0;
+        state.motionPlaying = true;
+        motionPlayBtn.textContent = "⏸ Tạm dừng";
+        document.querySelectorAll("#motionPresetGrid .preset-btn").forEach((b) => {
+          b.classList.toggle("active", parseInt(b.dataset.motion, 10) === idx);
+        });
+      }
+
+      tSlider.addEventListener("input", () => {
+        state.t = parseFloat(tSlider.value);
+        state.motionPlaying = false;
+        motionPlayBtn.textContent = "▶ Tiếp tục";
+        updateSliderTrack(tSlider);
+      });
+
+      motionPlayBtn.addEventListener("click", () => {
+        if (state.t >= state.tMax - 0.02) state.t = 0;
+        state.motionPlaying = !state.motionPlaying;
+        motionPlayBtn.textContent = state.motionPlaying ? "⏸ Tạm dừng" : "▶ Tiếp tục";
+      });
+
+      motionResetBtn.addEventListener("click", () => {
+        state.t = 0;
+        state.motionPlaying = true;
+        motionPlayBtn.textContent = "⏸ Tạm dừng";
+      });
+
+      document.querySelectorAll("#speedGroup .pill-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          state.motionSpeed = parseFloat(btn.dataset.speed);
+          document.querySelectorAll("#speedGroup .pill-btn").forEach((b) => {
+            b.classList.toggle("active", b === btn);
+          });
+        });
+      });
+
+      // =========================================================================
+      // 5. GUIDED 4-STEP STORY MODE
+      // =========================================================================
+      const STORY_STEPS = [
+        {
+          badge: "Bước 1 / 4 · Bài toán diện tích cong",
+          title: "Tại sao không thể lấy Dài × Rộng?",
+          desc: "Chiều cao f(x) thay đổi liên tục theo đường cong giữa a và b. Vì cạnh trên bị uốn cong, ta không thể áp dụng ngay công thức hình chữ nhật thông thường."
+        },
+        {
+          badge: "Bước 2 / 4 · Chia nhỏ thành lát cắt",
+          title: "Xấp xỉ bằng các hình chữ nhật mỏng",
+          desc: "Ta chia đoạn [a, b] thành các dải rộng Δx, cao f(xᵢ). Mỗi dải có diện tích f(xᵢ)·Δx rất dễ tính. Phần gạch chéo màu cam chính là sai số cần thu nhỏ."
+        },
+        {
+          badge: "Bước 3 / 4 · Cho n → ∞",
+          title: "Phép màu của giới hạn vô cực",
+          desc: "Khi tăng n lên 180+, độ rộng Δx co lại thành vô cùng nhỏ (dx). Các mảnh sai số cam tan biến về 0, và tổng Riemann ∑ hội tụ tuyệt đối vào tích phân ∫."
+        },
+        {
+          badge: "Bước 4 / 4 · Ý nghĩa thực tế: Tích lũy",
+          title: "Tích phân biến Vận tốc thành Vị trí",
+          desc: "Quan sát xe đi tới rồi quay đầu đi lùi: vùng xanh (v > 0) cộng thêm vào vị trí S(t), còn vùng đỏ (v < 0) trừ bớt đi. Tích phân chính là sự tích lũy có dấu!"
+        }
+      ];
+
+      function startStory() {
+        state.autoSweep.active = false;
+        state.story.active = true;
+        state.story.paused = false;
+        applyStoryStepInit(0);
+      }
+
+      function stopStory() {
+        state.story.active = false;
+        state.story.highlightSlice = -1;
+        updateStoryUI();
+      }
+
+      function applyStoryStepInit(stepIdx) {
+        state.story.step = stepIdx;
+        state.story.elapsed = 0;
+        state.story.highlightSlice = -1;
+
+        if (stepIdx < 3) {
+          switchTab(1, true);
+          state.method = "left";
+          document.querySelectorAll("#methodGroup .pill-btn").forEach((b) => {
+            b.classList.toggle("active", b.dataset.method === "left");
+          });
+          selectFunction(1, false);
+          state.targetA = -1.6;
+          state.targetB = 3.0;
+        }
+
+        if (stepIdx === 0) {
+          state.exactMode = true;
+          exactAreaToggle.checked = true;
+          state.showError = false;
+          showErrorToggle.checked = false;
+        } else if (stepIdx === 1) {
+          state.exactMode = false;
+          exactAreaToggle.checked = false;
+          state.showError = true;
+          showErrorToggle.checked = true;
+          state.n = 4;
+          state.targetN = 4;
+        } else if (stepIdx === 2) {
+          state.exactMode = false;
+          exactAreaToggle.checked = false;
+          state.showError = true;
+          showErrorToggle.checked = true;
+          state.n = 10;
+          state.targetN = 10;
+        } else if (stepIdx === 3) {
+          switchTab(2, true);
+          selectMotionScenario(0);
+          state.motionSpeed = 0.85;
+        }
+        syncNSliderUI();
+        updateStoryUI();
+      }
+
+      function updateStoryUI() {
+        storyBanner.classList.toggle("visible", state.story.active);
+        storyToggleBtn.classList.toggle("playing", state.story.active);
+        storyBtnLabel.textContent = state.story.active
+          ? "Đang phát giải thích..."
+          : "Giải thích tự động (4 bước)";
+
+        if (!state.story.active) return;
+        const info = STORY_STEPS[state.story.step];
+        storyStepBadge.textContent = info.badge;
+        storyTitle.textContent = info.title;
+        storyDesc.textContent = info.desc;
+        storyPauseBtn.textContent = state.story.paused ? "▶ Tiếp tục" : "⏸ Tạm dừng";
+      }
+
+      storyToggleBtn.addEventListener("click", () => {
+        if (state.story.active) stopStory();
+        else startStory();
+      });
+
+      storyExitBtn.addEventListener("click", stopStory);
+
+      storyPauseBtn.addEventListener("click", () => {
+        state.story.paused = !state.story.paused;
+        updateStoryUI();
+      });
+
+      storyPrevBtn.addEventListener("click", () => {
+        applyStoryStepInit(Math.max(0, state.story.step - 1));
+      });
+
+      storyNextBtn.addEventListener("click", () => {
+        if (state.story.step < 3) applyStoryStepInit(state.story.step + 1);
+        else stopStory();
+      });
+
+      storyDots.forEach((dot) => {
+        dot.addEventListener("click", () => {
+          applyStoryStepInit(parseInt(dot.dataset.step, 10));
+        });
+      });
+
+      // =========================================================================
+      // 6. POINTER INTERACTION (DRAGGING a, b & HOVERING SLICES)
+      // =========================================================================
+      function getPlotRectTab1() {
+        const padL = width < 520 ? 46 : 58;
+        const padR = 26;
+        const padT = 62;
+        const padB = state.story.active ? 156 : 50;
+        return {
+          x: padL,
+          y: padT,
+          w: Math.max(100, width - padL - padR),
+          h: Math.max(120, height - padT - padB)
+        };
+      }
+
+      function xToPx(x, rect) {
+        return rect.x + ((x - state.xMin) / (state.xMax - state.xMin)) * rect.w;
+      }
+
+      function pxToX(px, rect) {
+        return state.xMin + ((px - rect.x) / rect.w) * (state.xMax - state.xMin);
+      }
+
+      function yToPx(y, rect) {
+        return rect.y + rect.h - ((y - state.yMin) / (state.yMax - state.yMin)) * rect.h;
+      }
+
+      function getCanvasCoords(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: clientX - rect.left, y: clientY - rect.top };
+      }
+
+      function onPointerDown(e) {
+        if (state.activeTab !== 1) return;
+        const pos = getCanvasCoords(e);
+        const plot = getPlotRectTab1();
+        const ax = xToPx(state.a, plot);
+        const bx = xToPx(state.b, plot);
+        const hitRadius = e.touches ? 28 : 20;
+
+        const distA = Math.abs(pos.x - ax);
+        const distB = Math.abs(pos.x - bx);
+        if (distA < hitRadius || distB < hitRadius) {
+          if (state.story.active) stopStory();
+          state.pointer.dragging = distA <= distB ? "a" : "b";
+          canvas.style.cursor = "ew-resize";
+          e.preventDefault();
+        }
+      }
+
+      function onPointerMove(e) {
+        if (state.activeTab !== 1) return;
+        const pos = getCanvasCoords(e);
+        state.pointer.x = pos.x;
+        state.pointer.y = pos.y;
+        state.pointer.inside = true;
+
+        const plot = getPlotRectTab1();
+        if (state.pointer.dragging) {
+          let newX = clamp(pxToX(pos.x, plot), state.xMin + 0.25, state.xMax - 0.25);
+          if (state.pointer.dragging === "a") {
+            state.targetA = Math.min(newX, state.b - 0.25);
+            state.a = state.targetA;
+          } else {
+            state.targetB = Math.max(newX, state.a + 0.25);
+            state.b = state.targetB;
+          }
+          e.preventDefault();
+          return;
+        }
+
+        const ax = xToPx(state.a, plot);
+        const bx = xToPx(state.b, plot);
+        canvas.style.cursor =
+          Math.abs(pos.x - ax) < 16 || Math.abs(pos.x - bx) < 16
+            ? "ew-resize"
+            : "crosshair";
+      }
+
+      function onPointerUp() {
+        state.pointer.dragging = null;
+        canvas.style.cursor = "crosshair";
+      }
+
+      canvas.addEventListener("mousedown", onPointerDown);
+      window.addEventListener("mousemove", onPointerMove);
+      window.addEventListener("mouseup", onPointerUp);
+      canvas.addEventListener("mouseleave", () => {
+        state.pointer.inside = false;
+        state.pointer.hoveredSlice = -1;
+      });
+      canvas.addEventListener("touchstart", onPointerDown, { passive: false });
+      canvas.addEventListener("touchmove", onPointerMove, { passive: false });
+      window.addEventListener("touchend", onPointerUp);
+
+      // =========================================================================
+      // 7. ENGINEERING PAPER GRID & AXES (LIGHT THEME)
+      // =========================================================================
+      function drawGridAndAxes(plot, xMin, xMax, yMin, yMax, xLabel, yLabel) {
+        ctx.save();
+
+        // Minor sub-grid (0.5 step)
+        ctx.strokeStyle = "#f1f5f9";
+        ctx.lineWidth = 1;
+        for (let gx = Math.ceil(xMin * 2) / 2; gx <= xMax; gx += 0.5) {
+          const px = plot.x + ((gx - xMin) / (xMax - xMin)) * plot.w;
+          ctx.beginPath();
+          ctx.moveTo(px, plot.y);
+          ctx.lineTo(px, plot.y + plot.h);
+          ctx.stroke();
+        }
+        for (let gy = Math.ceil(yMin * 2) / 2; gy <= yMax; gy += 0.5) {
+          const py = plot.y + plot.h - ((gy - yMin) / (yMax - yMin)) * plot.h;
+          ctx.beginPath();
+          ctx.moveTo(plot.x, py);
+          ctx.lineTo(plot.x + plot.w, py);
+          ctx.stroke();
+        }
+
+        // Major grid (1.0 step)
+        ctx.strokeStyle = "#e2e8f0";
+        ctx.lineWidth = 1;
+        for (let gx = Math.ceil(xMin); gx <= Math.floor(xMax); gx++) {
+          const px = plot.x + ((gx - xMin) / (xMax - xMin)) * plot.w;
+          ctx.beginPath();
+          ctx.moveTo(px, plot.y);
+          ctx.lineTo(px, plot.y + plot.h);
+          ctx.stroke();
+        }
+        for (let gy = Math.ceil(yMin); gy <= Math.floor(yMax); gy++) {
+          const py = plot.y + plot.h - ((gy - yMin) / (yMax - yMin)) * plot.h;
+          ctx.beginPath();
+          ctx.moveTo(plot.x, py);
+          ctx.lineTo(plot.x + plot.w, py);
+          ctx.stroke();
+        }
+
+        // Main Axes with Arrowheads
+        const zeroX = plot.x + ((0 - xMin) / (xMax - xMin)) * plot.w;
+        const zeroY = plot.y + plot.h - ((0 - yMin) / (yMax - yMin)) * plot.h;
+
+        ctx.strokeStyle = "#64748b";
+        ctx.fillStyle = "#64748b";
+        ctx.lineWidth = 1.6;
+
+        if (zeroY >= plot.y && zeroY <= plot.y + plot.h) {
+          ctx.beginPath();
+          ctx.moveTo(plot.x, zeroY);
+          ctx.lineTo(plot.x + plot.w, zeroY);
+          ctx.stroke();
+          // X arrow
+          ctx.beginPath();
+          ctx.moveTo(plot.x + plot.w + 2, zeroY);
+          ctx.lineTo(plot.x + plot.w - 6, zeroY - 4);
+          ctx.lineTo(plot.x + plot.w - 6, zeroY + 4);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        if (zeroX >= plot.x && zeroX <= plot.x + plot.w) {
+          ctx.beginPath();
+          ctx.moveTo(zeroX, plot.y + plot.h);
+          ctx.lineTo(zeroX, plot.y);
+          ctx.stroke();
+          // Y arrow
+          ctx.beginPath();
+          ctx.moveTo(zeroX, plot.y - 2);
+          ctx.lineTo(zeroX - 4, plot.y + 6);
+          ctx.lineTo(zeroX + 4, plot.y + 6);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Tick labels
+        ctx.fillStyle = "#64748b";
+        ctx.font = "500 11px 'JetBrains Mono', monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        const labelY = clamp(zeroY + 7, plot.y + 4, plot.y + plot.h - 14);
+        for (let gx = Math.ceil(xMin); gx <= Math.floor(xMax); gx++) {
+          if (gx === 0) continue;
+          const px = plot.x + ((gx - xMin) / (xMax - xMin)) * plot.w;
+          ctx.fillText(String(gx), px, labelY);
+        }
+
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        const labelX = clamp(zeroX - 8, plot.x + 24, plot.x + plot.w - 6);
+        for (let gy = Math.ceil(yMin); gy <= Math.floor(yMax); gy++) {
+          if (gy === 0) continue;
+          const py = plot.y + plot.h - ((gy - yMin) / (yMax - yMin)) * plot.h;
+          ctx.fillText(String(gy), labelX, py);
+        }
+
+        // Axis titles
+        ctx.fillStyle = "#334155";
+        ctx.font = "700 12px 'Plus Jakarta Sans', sans-serif";
+        ctx.textAlign = "right";
+        ctx.fillText(xLabel, plot.x + plot.w - 6, clamp(zeroY - 12, plot.y + 14, plot.y + plot.h - 18));
+        ctx.textAlign = "left";
+        ctx.fillText(yLabel, clamp(zeroX + 9, plot.x + 6, plot.x + plot.w - 42), plot.y + 12);
+
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // 8. RENDER TAB 1: RIEMANN SUMS
+      // =========================================================================
+      function renderTab1(nowSec) {
+        const plot = getPlotRectTab1();
+        drawGridAndAxes(plot, state.xMin, state.xMax, state.yMin, state.yMax, "x", "f(x)");
+
+        const a = state.a;
+        const b = state.b;
+        const nInt = Math.max(2, Math.round(state.n));
+        const dx = (b - a) / nInt;
+        const zeroY = yToPx(0, plot);
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(plot.x, plot.y, plot.w, plot.h);
+        ctx.clip();
+
+        // Exact Area Background
+        if (state.exactMode) {
+          drawExactSignedArea(plot, a, b, 0.34);
+        } else {
+          drawExactSignedArea(plot, a, b, 0.06);
+        }
+
+        let approxSum = 0;
+        let hoveredInfo = null;
+        state.pointer.hoveredSlice = -1;
+
+        if (!state.exactMode) {
+          const showBorders = nInt <= 72;
+          const showErr = state.showError && nInt <= 50;
+
+          for (let i = 0; i < nInt; i++) {
+            const x0 = a + i * dx;
+            const x1 = x0 + dx;
+            const px0 = xToPx(x0, plot);
+            const px1 = xToPx(x1, plot);
+            const sliceW = px1 - px0;
+
+            let sampleX = x0;
+            let val = 0;
+            const y0 = evalCurrentFn(x0);
+            const y1 = evalCurrentFn(x1);
+
+            if (state.method === "left") {
+              sampleX = x0;
+              val = y0;
+            } else if (state.method === "right") {
+              sampleX = x1;
+              val = y1;
+            } else if (state.method === "midpoint") {
+              sampleX = (x0 + x1) * 0.5;
+              val = evalCurrentFn(sampleX);
+            } else {
+              sampleX = (x0 + x1) * 0.5;
+              val = (y0 + y1) * 0.5;
+            }
+
+            const sliceArea = val * dx;
+            approxSum += sliceArea;
+
+            let isHovered = false;
+            if (state.story.active && state.story.highlightSlice === i) {
+              isHovered = true;
+            } else if (
+              !state.pointer.dragging &&
+              state.pointer.inside &&
+              state.pointer.x >= px0 &&
+              state.pointer.x <= px1 &&
+              state.pointer.y >= plot.y &&
+              state.pointer.y <= plot.y + plot.h
+            ) {
+              isHovered = true;
+              state.pointer.hoveredSlice = i;
+            }
+
+            const isPositive = val >= 0;
+            const pyVal = yToPx(val, plot);
+            const rectY = Math.min(pyVal, zeroY);
+            const rectH = Math.abs(zeroY - pyVal);
+
+            // Gradient fill for slices
+            let fillStyle;
+            if (isHovered) {
+              fillStyle = isPositive
+                ? "rgba(37, 99, 235, 0.42)"
+                : "rgba(225, 29, 72, 0.42)";
+            } else if (isPositive) {
+              const grad = ctx.createLinearGradient(0, rectY, 0, rectY + Math.max(1, rectH));
+              grad.addColorStop(0, "rgba(14, 165, 233, 0.30)");
+              grad.addColorStop(1, "rgba(37, 99, 235, 0.12)");
+              fillStyle = grad;
+            } else {
+              const grad = ctx.createLinearGradient(0, rectY, 0, rectY + Math.max(1, rectH));
+              grad.addColorStop(0, "rgba(244, 63, 94, 0.14)");
+              grad.addColorStop(1, "rgba(244, 63, 94, 0.32)");
+              fillStyle = grad;
+            }
+
+            const strokeCol = isHovered
+              ? isPositive ? "#1d4ed8" : "#be123c"
+              : isPositive ? "rgba(2, 132, 199, 0.65)" : "rgba(225, 29, 72, 0.65)";
+
+            if (state.method === "trapezoid") {
+              ctx.beginPath();
+              ctx.moveTo(px0, zeroY);
+              ctx.lineTo(px0, yToPx(y0, plot));
+              ctx.lineTo(px1, yToPx(y1, plot));
+              ctx.lineTo(px1, zeroY);
+              ctx.closePath();
+              ctx.fillStyle = fillStyle;
+              ctx.fill();
+              if (showBorders || isHovered) {
+                ctx.strokeStyle = strokeCol;
+                ctx.lineWidth = isHovered ? 2 : 1;
+                ctx.stroke();
+              }
+            } else {
+              ctx.fillStyle = fillStyle;
+              ctx.fillRect(px0, rectY, sliceW, rectH);
+
+              if (showBorders || isHovered) {
+                ctx.strokeStyle = strokeCol;
+                ctx.lineWidth = isHovered ? 2 : 1;
+                ctx.strokeRect(px0, rectY, sliceW, rectH);
+              }
+
+              // Hatched Amber Error Region
+              if (showErr) {
+                ctx.beginPath();
+                ctx.moveTo(px0, pyVal);
+                ctx.lineTo(px1, pyVal);
+                const subSteps = 6;
+                for (let s = subSteps; s >= 0; s--) {
+                  const sx = x0 + (s / subSteps) * dx;
+                  ctx.lineTo(xToPx(sx, plot), yToPx(evalCurrentFn(sx), plot));
+                }
+                ctx.closePath();
+                ctx.fillStyle = errorHatchPattern || "rgba(245, 158, 11, 0.36)";
+                ctx.fill();
+              }
+            }
+
+            if (isHovered) {
+              hoveredInfo = {
+                i,
+                px: (px0 + px1) * 0.5,
+                py: pyVal,
+                val,
+                dx,
+                area: sliceArea,
+                sampleX
+              };
+            }
+          }
+        }
+
+        // Royal Blue Curve f(x) with subtle soft shadow
+        ctx.beginPath();
+        const curveSamples = 240;
+        for (let i = 0; i <= curveSamples; i++) {
+          const cx = state.xMin + (i / curveSamples) * (state.xMax - state.xMin);
+          const px = xToPx(cx, plot);
+          const py = yToPx(evalCurrentFn(cx), plot);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.strokeStyle = "#2563eb";
+        ctx.lineWidth = 3;
+        ctx.shadowColor = "rgba(37, 99, 235, 0.28)";
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 4;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+
+        ctx.restore(); // end clip
+
+        // Draggable Boundary Handles a & b
+        drawBoundHandle(plot, a, "a", state.pointer.dragging === "a", nowSec);
+        drawBoundHandle(plot, b, "b", state.pointer.dragging === "b", nowSec);
+
+        // Floating Glassmorphic Slice Tooltip
+        if (hoveredInfo) {
+          drawSliceTooltip(plot, hoveredInfo);
+        }
+
+        // Update KPI Cards & Formula Overlay
+        const exactVal = simpsonIntegral(evalCurrentFn, a, b, 240);
+        if (state.exactMode) approxSum = exactVal;
+        const errVal = Math.abs(approxSum - exactVal);
+        const relErr = Math.abs(exactVal) > 0.001 ? (errVal / Math.abs(exactVal)) * 100 : 0;
+        const convergence = clamp(100 - relErr * 2.2, 4, 100);
+
+        eqBoundA.textContent = a.toFixed(1);
+        eqBoundB.textContent = b.toFixed(1);
+        formulaArrow.classList.toggle("active", state.exactMode || nInt >= 80);
+
+        kpiExact.textContent = exactVal.toFixed(4);
+        kpiApprox.textContent = approxSum.toFixed(4);
+        kpiError.textContent = errVal.toFixed(4);
+        kpiErrPct.textContent = errVal < 0.0005 ? "Hội tụ!" : `${relErr.toFixed(1)}%`;
+        kpiConvFill.style.width = `${convergence}%`;
+        kpiConvFill.style.background =
+          errVal < 0.02
+            ? "linear-gradient(90deg, #10b981, #059669)"
+            : "linear-gradient(90deg, #f59e0b, #0ea5e9)";
+        kpiDx.textContent = state.exactMode ? "dx → 0" : dx.toFixed(4);
+      }
+
+      function drawExactSignedArea(plot, a, b, alpha) {
+        const steps = 180;
+        const zeroY = yToPx(0, plot);
+        const stepX = (b - a) / steps;
+
+        for (let i = 0; i < steps; i++) {
+          const x0 = a + i * stepX;
+          const x1 = x0 + stepX;
+          const y0 = evalCurrentFn(x0);
+          const y1 = evalCurrentFn(x1);
+          const midY = (y0 + y1) * 0.5;
+
+          ctx.beginPath();
+          ctx.moveTo(xToPx(x0, plot), zeroY);
+          ctx.lineTo(xToPx(x0, plot), yToPx(y0, plot));
+          ctx.lineTo(xToPx(x1, plot), yToPx(y1, plot));
+          ctx.lineTo(xToPx(x1, plot), zeroY);
+          ctx.closePath();
+
+          ctx.fillStyle =
+            midY >= 0
+              ? `rgba(14, 165, 233, ${alpha})`
+              : `rgba(244, 63, 94, ${alpha})`;
+          ctx.fill();
+        }
+      }
+
+      function drawBoundHandle(plot, xVal, label, isDragging, nowSec) {
+        const px = xToPx(xVal, plot);
+        const pyCurve = clamp(yToPx(evalCurrentFn(xVal), plot), plot.y, plot.y + plot.h);
+        const zeroY = clamp(yToPx(0, plot), plot.y, plot.y + plot.h);
+
+        ctx.save();
+
+        // Dashed vertical guide
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = isDragging ? "#2563eb" : "rgba(37, 99, 235, 0.48)";
+        ctx.lineWidth = isDragging ? 2 : 1.4;
+        ctx.beginPath();
+        ctx.moveTo(px, plot.y);
+        ctx.lineTo(px, plot.y + plot.h);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Dot on curve
+        ctx.beginPath();
+        ctx.arc(px, pyCurve, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#ffffff";
+        ctx.strokeStyle = "#2563eb";
+        ctx.lineWidth = 2.5;
+        ctx.fill();
+        ctx.stroke();
+
+        // Elevated circular drag handle on x-axis
+        const r = isDragging ? 13 : 11;
+        ctx.shadowColor = "rgba(15, 23, 42, 0.18)";
+        ctx.shadowBlur = 10;
+        ctx.shadowOffsetY = 3;
+        ctx.beginPath();
+        ctx.arc(px, zeroY, r, 0, Math.PI * 2);
+        ctx.fillStyle = isDragging ? "#2563eb" : "#ffffff";
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+
+        ctx.strokeStyle = "#2563eb";
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        // Left-right mini arrows inside handle
+        ctx.fillStyle = isDragging ? "#ffffff" : "#2563eb";
+        ctx.font = "700 10px 'Plus Jakarta Sans', sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("↔", px, zeroY + 0.5);
+
+        // Label pill below axis
+        const pillW = 68;
+        const pillH = 22;
+        const pillY = plot.y + plot.h + 8;
+        ctx.fillStyle = isDragging ? "#2563eb" : "#f1f5f9";
+        ctx.strokeStyle = isDragging ? "#1d4ed8" : "rgba(15, 23, 42, 0.1)";
+        ctx.lineWidth = 1;
+        roundRect(ctx, px - pillW / 2, pillY, pillW, pillH, 999);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = isDragging ? "#ffffff" : "#0f172a";
+        ctx.font = "600 11px 'JetBrains Mono', monospace";
+        ctx.fillText(`${label}=${xVal.toFixed(2)}`, px, pillY + pillH / 2 + 0.5);
+
+        ctx.restore();
+      }
+
+      function drawSliceTooltip(plot, info) {
+        const boxW = 204;
+        const boxH = 88;
+        let tx = info.px + 14;
+        let ty = info.py - boxH - 12;
+
+        if (tx + boxW > plot.x + plot.w) tx = info.px - boxW - 14;
+        if (tx < plot.x + 6) tx = plot.x + 6;
+        if (ty < plot.y + 6) ty = plot.y + 10;
+
+        ctx.save();
+        ctx.shadowColor = "rgba(15, 23, 42, 0.16)";
+        ctx.shadowBlur = 20;
+        ctx.shadowOffsetY = 8;
+        ctx.fillStyle = "rgba(255, 255, 255, 0.94)";
+        ctx.strokeStyle = "rgba(15, 23, 42, 0.1)";
+        ctx.lineWidth = 1;
+        roundRect(ctx, tx, ty, boxW, boxH, 12);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+        ctx.stroke();
+
+        ctx.fillStyle = "#2563eb";
+        ctx.font = "700 11.5px 'Plus Jakarta Sans', sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillText(`Lát cắt #${info.i + 1}  (xᵢ = ${info.sampleX.toFixed(2)})`, tx + 11, ty + 9);
+
+        ctx.fillStyle = "#334155";
+        ctx.font = "500 11.5px 'JetBrains Mono', monospace";
+        ctx.fillText(`Cao  f(xᵢ) = ${info.val.toFixed(3)}`, tx + 11, ty + 29);
+        ctx.fillText(`Rộng Δx    = ${info.dx.toFixed(3)}`, tx + 11, ty + 46);
+
+        ctx.fillStyle = info.area >= 0 ? "#0284c7" : "#e11d48";
+        ctx.font = "700 11.5px 'JetBrains Mono', monospace";
+        ctx.fillText(`f(xᵢ)·Δx   = ${info.area >= 0 ? "+" : ""}${info.area.toFixed(4)}`, tx + 11, ty + 64);
+        ctx.restore();
+      }
+
+      // =========================================================================
+      // 9. RENDER TAB 2: 3-LAYER MOTION ACCUMULATION
+      // =========================================================================
+      function renderTab2(nowSec) {
+        const motion = TAB2_MOTIONS[state.motionIdx];
+        const t = state.t;
+        const curV = motion.v(t);
+        const curS = simpsonIntegral(motion.v, 0, t, 120);
+        const totalDist = simpsonIntegral((tau) => Math.abs(motion.v(tau)), 0, t, 120);
+
+        // Update Tab 2 UI & KPIs
+        tSlider.value = t.toFixed(2);
+        updateSliderTrack(tSlider);
+        tSliderVal.textContent = `${t.toFixed(2)} s`;
+
+        kpiTime.textContent = `${t.toFixed(2)} s`;
+        kpiVel.textContent = `${curV >= 0 ? "+" : ""}${curV.toFixed(2)} m/s`;
+        kpiVel.style.color = curV >= 0 ? "#0284c7" : "#e11d48";
+        kpiDisp.textContent = `${curS >= 0 ? "+" : ""}${curS.toFixed(2)} m`;
+        kpiTotalDist.textContent = `${totalDist.toFixed(2)} m`;
+
+        const pad = 18;
+        const bottomReserve = state.story.active ? 132 : pad;
+        const trackH = 104;
+        const trackRect = { x: pad, y: pad, w: width - pad * 2, h: trackH };
+
+        // Layer 1: Vehicle Track with Velocity Vector Arrow
+        drawVehicleTrack(trackRect, motion, curV, curS);
+
+        // Layers 2 & 3: Velocity v(t) & Position S(t) Graphs
+        const graphsTop = trackRect.y + trackRect.h + 16;
+        const graphsH = Math.max(160, height - graphsTop - bottomReserve);
+        const isNarrow = width < 700;
+
+        if (isNarrow) {
+          const singleH = (graphsH - 16) / 2;
+          const vRect = { x: pad + 36, y: graphsTop + 22, w: width - pad * 2 - 46, h: singleH - 36 };
+          const sRect = { x: pad + 36, y: graphsTop + singleH + 38, w: width - pad * 2 - 46, h: singleH - 36 };
+          drawVelocityGraph(vRect, motion, t, curV);
+          drawDistanceGraph(sRect, motion, t, curS, curV);
+        } else {
+          const gap = 30;
+          const halfW = (width - pad * 2 - gap) / 2;
+          const vRect = { x: pad + 36, y: graphsTop + 26, w: halfW - 46, h: graphsH - 46 };
+          const sRect = { x: pad + halfW + gap + 36, y: graphsTop + 26, w: halfW - 46, h: graphsH - 46 };
+          drawVelocityGraph(vRect, motion, t, curV);
+          drawDistanceGraph(sRect, motion, t, curS, curV);
+        }
+      }
+
+      function drawVehicleTrack(rect, motion, curV, curS) {
+        ctx.save();
+        ctx.fillStyle = "#f8fafc";
+        ctx.strokeStyle = "rgba(15, 23, 42, 0.08)";
+        ctx.lineWidth = 1;
+        roundRect(ctx, rect.x, rect.y, rect.w, rect.h, 15);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#475569";
+        ctx.font = "700 11.5px 'Plus Jakarta Sans', sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillText("TẦNG 1 · ĐƯỜNG CHẠY THỰC TẾ S(t)", rect.x + 14, rect.y + 11);
+
+        const dirText = curV > 0.05 ? "Đang tiến tới →" : curV < -0.05 ? "← Đang đi lùi" : "Đứng yên";
+        ctx.fillStyle = curV >= 0 ? "#0284c7" : "#e11d48";
+        ctx.textAlign = "right";
+        ctx.fillText(`${dirText}  |  v = ${curV >= 0 ? "+" : ""}${curV.toFixed(2)} m/s`, rect.x + rect.w - 14, rect.y + 11);
+
+        const roadY = rect.y + 66;
+        const roadL = rect.x + 34;
+        const roadR = rect.x + rect.w - 34;
+        const roadW = roadR - roadL;
+
+        // Recessed road track
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.lineWidth = 6;
+        ctx.lineCap = "round";
+        ctx.beginPath();
+        ctx.moveTo(roadL, roadY);
+        ctx.lineTo(roadR, roadY);
+        ctx.stroke();
+
+        const sMin = Math.min(-0.5, motion.sMin);
+        const sMax = Math.max(1.5, motion.sMax);
+        const sToX = (s) => roadL + ((s - sMin) / (sMax - sMin)) * roadW;
+
+        // Meter ticks + Origin 0m highlight
+        const tickStep = sMax - sMin > 10 ? 2 : 1;
+        ctx.font = "600 10.5px 'JetBrains Mono', monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        for (let m = Math.ceil(sMin); m <= Math.floor(sMax); m += tickStep) {
+          const mx = sToX(m);
+          const isOrigin = m === 0;
+          ctx.strokeStyle = isOrigin ? "#2563eb" : "#94a3b8";
+          ctx.lineWidth = isOrigin ? 2.2 : 1.2;
+          ctx.beginPath();
+          ctx.moveTo(mx, roadY - (isOrigin ? 8 : 5));
+          ctx.lineTo(mx, roadY + (isOrigin ? 8 : 5));
+          ctx.stroke();
+          ctx.fillStyle = isOrigin ? "#2563eb" : "#64748b";
+          ctx.fillText(isOrigin ? "0m" : `${m}m`, mx, roadY + 11);
+        }
+
+        // Displacement trail from 0 to curS
+        const zeroPx = sToX(0);
+        const carPx = clamp(sToX(curS), roadL, roadR);
+        ctx.strokeStyle = curS >= 0 ? "rgba(14, 165, 233, 0.65)" : "rgba(244, 63, 94, 0.65)";
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.moveTo(zeroPx, roadY);
+        ctx.lineTo(carPx, roadY);
+        ctx.stroke();
+
+        // Velocity Vector Arrow v(t) above the car
+        if (Math.abs(curV) > 0.08) {
+          const arrowLen = clamp(curV * 22, -78, 78);
+          const arrowY = roadY - 30;
+          const endX = carPx + arrowLen;
+          const vCol = curV >= 0 ? "#0284c7" : "#e11d48";
+
+          ctx.strokeStyle = vCol;
+          ctx.fillStyle = vCol;
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(carPx, arrowY);
+          ctx.lineTo(endX, arrowY);
+          ctx.stroke();
+
+          const dir = curV >= 0 ? 1 : -1;
+          ctx.beginPath();
+          ctx.moveTo(endX + dir * 2, arrowY);
+          ctx.lineTo(endX - dir * 7, arrowY - 4.5);
+          ctx.lineTo(endX - dir * 7, arrowY + 4.5);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Sleek Vector Car
+        ctx.save();
+        ctx.translate(carPx, roadY - 12);
+        const carCol = curV >= 0 ? "#2563eb" : "#e11d48";
+        ctx.shadowColor = "rgba(15, 23, 42, 0.22)";
+        ctx.shadowBlur = 8;
+        ctx.shadowOffsetY = 3;
+        ctx.fillStyle = carCol;
+        roundRect(ctx, -18, -9, 36, 15, 7);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+
+        // Cabin windshield
+        ctx.fillStyle = "#e0f2fe";
+        const nose = curV >= 0 ? 2 : -11;
+        roundRect(ctx, nose, -6.5, 9, 5.5, 2.5);
+        ctx.fill();
+
+        // Wheels
+        ctx.fillStyle = "#0f172a";
+        ctx.beginPath();
+        ctx.arc(-10, 6, 3.5, 0, Math.PI * 2);
+        ctx.arc(10, 6, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.restore();
+      }
+
+      function drawVelocityGraph(rect, motion, curT, curV) {
+        ctx.save();
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "700 12.5px 'Plus Jakarta Sans', sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "bottom";
+        ctx.fillText("Tầng 2 · Vận tốc v(t) — Diện tích tích lũy", rect.x, rect.y - 7);
+
+        drawGridAndAxes(rect, 0, state.tMax, motion.vMin, motion.vMax, "t (s)", "v(t)");
+
+        const tToPx = (tt) => rect.x + (tt / state.tMax) * rect.w;
+        const vToPx = (vv) => rect.y + rect.h - ((vv - motion.vMin) / (motion.vMax - motion.vMin)) * rect.h;
+        const zeroY = vToPx(0);
+
+        // Accumulated signed area 0..curT
+        if (curT > 0.005) {
+          const steps = Math.max(2, Math.round((curT / state.tMax) * 140));
+          const dt = curT / steps;
+          for (let i = 0; i < steps; i++) {
+            const t0 = i * dt;
+            const t1 = t0 + dt;
+            const v0 = motion.v(t0);
+            const v1 = motion.v(t1);
+            const midV = (v0 + v1) * 0.5;
+
+            ctx.beginPath();
+            ctx.moveTo(tToPx(t0), zeroY);
+            ctx.lineTo(tToPx(t0), vToPx(v0));
+            ctx.lineTo(tToPx(t1), vToPx(v1));
+            ctx.lineTo(tToPx(t1), zeroY);
+            ctx.closePath();
+            ctx.fillStyle = midV >= 0 ? "rgba(14, 165, 233, 0.30)" : "rgba(244, 63, 94, 0.28)";
+            ctx.fill();
+          }
+
+          // Leading slice highlight
+          const pxCur = tToPx(curT);
+          const pyCur = vToPx(curV);
+          ctx.fillStyle = "rgba(245, 158, 11, 0.72)";
+          ctx.fillRect(pxCur - 4, Math.min(pyCur, zeroY), 4, Math.abs(zeroY - pyCur));
+        }
+
+        // Full v(t) curve
+        ctx.beginPath();
+        for (let i = 0; i <= 140; i++) {
+          const tt = (i / 140) * state.tMax;
+          const px = tToPx(tt);
+          const py = vToPx(motion.v(tt));
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.strokeStyle = "#2563eb";
+        ctx.lineWidth = 2.6;
+        ctx.stroke();
+
+        // Scanline & active point
+        const scanX = tToPx(curT);
+        ctx.strokeStyle = "rgba(245, 158, 11, 0.85)";
+        ctx.lineWidth = 1.6;
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(scanX, rect.y);
+        ctx.lineTo(scanX, rect.y + rect.h);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.beginPath();
+        ctx.arc(scanX, vToPx(curV), 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#f59e0b";
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2;
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function drawDistanceGraph(rect, motion, curT, curS, curV) {
+        ctx.save();
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "700 12.5px 'Plus Jakarta Sans', sans-serif";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "bottom";
+        ctx.fillText("Tầng 3 · Vị trí S(t) = ∫₀ᵗ v(τ)dτ (tiếp tuyến = v)", rect.x, rect.y - 7);
+
+        drawGridAndAxes(rect, 0, state.tMax, motion.sMin, motion.sMax, "t (s)", "S(t)");
+
+        const tToPx = (tt) => rect.x + (tt / state.tMax) * rect.w;
+        const sToPx = (ss) => rect.y + rect.h - ((ss - motion.sMin) / (motion.sMax - motion.sMin)) * rect.h;
+
+        // Faint full trajectory preview
+        ctx.beginPath();
+        for (let i = 0; i <= 100; i++) {
+          const tt = (i / 100) * state.tMax;
+          const ss = simpsonIntegral(motion.v, 0, tt, 40);
+          const px = tToPx(tt);
+          const py = sToPx(ss);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.strokeStyle = "rgba(124, 58, 237, 0.22)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([4, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Live drawn S(t) curve
+        if (curT > 0.005) {
+          ctx.beginPath();
+          const steps = Math.max(2, Math.round((curT / state.tMax) * 120));
+          for (let i = 0; i <= steps; i++) {
+            const tt = (i / steps) * curT;
+            const ss = simpsonIntegral(motion.v, 0, tt, 36);
+            const px = tToPx(tt);
+            const py = sToPx(ss);
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+          }
+          ctx.strokeStyle = "#7c3aed";
+          ctx.lineWidth = 3;
+          ctx.shadowColor = "rgba(124, 58, 237, 0.25)";
+          ctx.shadowBlur = 8;
+          ctx.stroke();
+          ctx.shadowBlur = 0;
+        }
+
+        // Short tangent line at (curT, curS) with slope = curV
+        const pxCur = tToPx(curT);
+        const pyCur = sToPx(curS);
+        const dtTan = 0.45;
+        const p1x = tToPx(curT - dtTan);
+        const p1y = sToPx(curS - curV * dtTan);
+        const p2x = tToPx(curT + dtTan);
+        const p2y = sToPx(curS + curV * dtTan);
+
+        ctx.strokeStyle = curV >= 0 ? "#0284c7" : "#e11d48";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(p1x, p1y);
+        ctx.lineTo(p2x, p2y);
+        ctx.stroke();
+
+        // Active point
+        ctx.beginPath();
+        ctx.arc(pxCur, pyCur, 6, 0, Math.PI * 2);
+        ctx.fillStyle = "#7c3aed";
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2.2;
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function roundRect(ctx, x, y, w, h, r) {
+        const radius = Math.min(r, w / 2, h / 2);
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + w, y, x + w, y + h, radius);
+        ctx.arcTo(x + w, y + h, x, y + h, radius);
+        ctx.arcTo(x, y + h, x, y, radius);
+        ctx.arcTo(x, y, x + w, y, radius);
+        ctx.closePath();
+      }
+
+      // =========================================================================
+      // 10. MAIN 60FPS ANIMATION LOOP
+      // =========================================================================
+      let lastTime = performance.now();
+
+      function tick(now) {
+        const dt = Math.min(0.05, (now - lastTime) / 1000);
+        lastTime = now;
+        const nowSec = now / 1000;
+
+        if (state.fnMorph < 1) {
+          state.fnMorph = Math.min(1, state.fnMorph + dt * 2.5);
+        }
+        const smooth = 1 - Math.exp(-9 * dt);
+        if (!state.pointer.dragging) {
+          state.a = lerp(state.a, state.targetA, smooth);
+          state.b = lerp(state.b, state.targetB, smooth);
+        }
+        state.yMin = lerp(state.yMin, state.targetYMin, smooth);
+        state.yMax = lerp(state.yMax, state.targetYMax, smooth);
+
+        // Auto-sweep n -> infinity
+        if (state.autoSweep.active) {
+          state.autoSweep.progress += dt / state.autoSweep.duration;
+          const p = clamp(state.autoSweep.progress, 0, 1);
+          state.n = lerp(3, 200, Math.pow(p, 2.0));
+          syncNSliderUI();
+          if (p >= 1) {
+            state.autoSweep.active = false;
+            state.exactMode = true;
+            exactAreaToggle.checked = true;
+            syncNSliderUI();
+          }
+        }
+
+        // Guided 4-Step Story progression
+        if (state.story.active && !state.story.paused) {
+          const step = state.story.step;
+          const dur = state.story.durations[step];
+          state.story.elapsed += dt;
+          const p = clamp(state.story.elapsed / dur, 0, 1);
+
+          if (step === 1) {
+            state.n = lerp(4, 10, easeInOutCubic(Math.min(1, p * 1.4)));
+            syncNSliderUI();
+            state.story.highlightSlice = p > 0.45 ? 4 : -1;
+          } else if (step === 2) {
+            state.n = lerp(10, 190, Math.pow(p, 1.8));
+            syncNSliderUI();
+          }
+
+          storyDots.forEach((dot, idx) => {
+            const fill = dot.querySelector(".story-dot-fill");
+            if (idx < step) fill.style.width = "100%";
+            else if (idx === step) fill.style.width = `${p * 100}%`;
+            else fill.style.width = "0%";
+          });
+
+          if (p >= 1) {
+            if (step < 3) applyStoryStepInit(step + 1);
+            else {
+              state.story.paused = true;
+              updateStoryUI();
+            }
+          }
+        }
+
+        // Tab 2 Motion playback
+        if (state.activeTab === 2 && state.motionPlaying) {
+          state.t += dt * 0.85 * state.motionSpeed;
+          if (state.t >= state.tMax) state.t = 0;
+        }
+
+        // Clear white paper canvas & Render
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, width, height);
+
+        if (state.activeTab === 1) {
+          renderTab1(nowSec);
+        } else {
+          renderTab2(nowSec);
+        }
+
+        requestAnimationFrame(tick);
+      }
+
+      syncNSliderUI();
+      updateSliderTrack(tSlider);
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
